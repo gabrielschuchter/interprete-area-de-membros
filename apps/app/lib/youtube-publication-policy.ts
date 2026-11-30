@@ -4,7 +4,9 @@ export const youtubePublicationIssue = (
   verification: YouTubeVerificationResult
 ) => {
   if (
-    (verification.status === "UNLISTED" || verification.status === "PUBLIC") &&
+    (verification.status === "UNLISTED" ||
+      verification.status === "PUBLIC" ||
+      verification.status === "EMBEDDABLE") &&
     verification.metadata?.embeddable === true
   ) {
     return null;

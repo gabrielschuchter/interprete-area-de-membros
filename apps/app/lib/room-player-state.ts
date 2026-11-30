@@ -30,7 +30,11 @@ const brokenYoutubeStatuses: ReadonlySet<string> = new Set([
   "EMBEDDING_DISABLED",
   "INVALID",
 ]);
-const okYoutubeStatuses: ReadonlySet<string> = new Set(["PUBLIC", "UNLISTED"]);
+const okYoutubeStatuses: ReadonlySet<string> = new Set([
+  "PUBLIC",
+  "UNLISTED",
+  "EMBEDDABLE",
+]);
 
 interface VideoAssetAvailabilityInput {
   readonly externalUrl: string | null;

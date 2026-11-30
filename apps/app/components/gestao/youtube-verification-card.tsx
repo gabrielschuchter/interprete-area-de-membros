@@ -71,6 +71,12 @@ const statusCopy: Record<
       "O YouTube não respondeu. Você pode salvar como rascunho e verificar de novo em breve.",
     tone: "warning",
   },
+  EMBEDDABLE: {
+    title: "Vídeo encontrado · Pode ser publicado",
+    detail:
+      "O vídeo existe e permite incorporação. Sem a chave da API do YouTube não dá para confirmar se está “Não listado” nem ler a duração; confira a visibilidade no YouTube Studio.",
+    tone: "success",
+  },
   NOT_CONFIGURED: {
     title: "Verificação automática ainda não ativada",
     detail:
@@ -108,7 +114,7 @@ const formatDuration = (seconds: number | null) => {
 };
 
 const iconForStatus = (status: YouTubeVerificationStatus) => {
-  if (status === "UNLISTED") {
+  if (status === "UNLISTED" || status === "EMBEDDABLE") {
     return CircleCheckIcon;
   }
   if (status === "PRIVATE_OR_NOT_FOUND") {
@@ -226,7 +232,8 @@ const VideoPreview = ({
   const [previewOpen, setPreviewOpen] = useState(false);
   const videoId = result?.videoId ?? initialVideoId;
   const thumbnailUrl = safeYouTubeThumbnailUrl(rawThumbnailUrl ?? undefined);
-  const canPreview = status === "UNLISTED" || status === "PUBLIC";
+  const canPreview =
+    status === "UNLISTED" || status === "PUBLIC" || status === "EMBEDDABLE";
 
   if (!(canPreview && videoId)) {
     return null;

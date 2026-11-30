@@ -34,7 +34,10 @@ import {
   isUniqueConstraintError,
 } from "@/lib/mutation-reliability";
 import { dispatchPendingNotifications } from "@/lib/notification-outbox-dispatch";
-import { getYouTubeDataAdapter } from "@/lib/youtube-adapter";
+import {
+  getYouTubeDataAdapter,
+  verifyYouTubeVideoOnServer,
+} from "@/lib/youtube-adapter";
 import { createYouTubePlaylistImportFingerprint } from "@/lib/youtube-playlist-import-contract";
 import {
   createYouTubePlaylistImportToken,
@@ -43,7 +46,6 @@ import {
 import {
   isYouTubePlaylistItemImportable,
   parseYouTubePlaylistId,
-  verifyYouTubeVideo,
   type YouTubePlaylistItem,
   type YouTubeVerificationResult,
   type YouTubeVideoMetadata,
@@ -1239,8 +1241,7 @@ export const verifyGestaoYouTubeVideo = async (
     };
   }
 
-  const { adapter } = await getYouTubeDataAdapter();
-  return verifyYouTubeVideo(videoUrl, adapter);
+  return verifyYouTubeVideoOnServer(videoUrl);
 };
 
 export const saveGestaoLesson = async (
@@ -1414,8 +1415,7 @@ export const saveGestaoLesson = async (
 
   let mediaData: Prisma.LessonAssetUpdateManyMutationInput | null = null;
   if (provider === LessonAssetMediaProvider.YOUTUBE) {
-    const { adapter } = await getYouTubeDataAdapter();
-    const verification = await verifyYouTubeVideo(youtubeUrl, adapter);
+    const verification = await verifyYouTubeVideoOnServer(youtubeUrl);
     if (
       verification.status === "PUBLIC" &&
       (await getYouTubePolicy()).unlistedOnly

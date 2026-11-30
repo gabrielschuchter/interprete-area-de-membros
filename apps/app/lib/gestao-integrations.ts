@@ -16,6 +16,7 @@ export const youtubeStatusLabels: Readonly<Record<string, string>> = {
   PRIVATE_OR_NOT_FOUND: "Privado ou removido",
   EMBEDDING_DISABLED: "Sem incorporação",
   INVALID: "Endereço inválido",
+  EMBEDDABLE: "Incorporação confirmada (sem chave)",
 };
 
 export const getGestaoYouTubeIntegration = async () => {
