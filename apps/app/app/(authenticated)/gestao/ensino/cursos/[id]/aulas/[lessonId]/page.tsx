@@ -229,6 +229,19 @@ const GestaoLessonEditorPage = async ({
   const published = lesson.status === "PUBLISHED";
 
   const savedLabel = relativeLabel(lesson.updatedAt);
+  // A draft publishes through the editor form, which saves pending edits
+  // (such as a freshly verified video) first.
+  const publishDraft = (
+    <button
+      className="gk-btn gk-btn--primary"
+      form="gestao-lesson-form"
+      name="publishAfterSave"
+      type="submit"
+      value="1"
+    >
+      Publicar
+    </button>
+  );
   const publication = (variant: "block" | "inline") => (
     <GestaoLessonPublication
       expectedUpdatedAt={lesson.updatedAt.toISOString()}
@@ -268,7 +281,7 @@ const GestaoLessonEditorPage = async ({
           >
             Pré-visualizar como aluno
           </Link>
-          {published ? null : publication("inline")}
+          {published ? null : publishDraft}
           <GestaoEraseButton
             consequence="O vídeo, os materiais e o progresso dos alunos nela somem junto."
             id={lesson.id}
@@ -415,7 +428,7 @@ const GestaoLessonEditorPage = async ({
               </span>
             </div>
             <div className="gl-lesson-publication-actions">
-              {published ? null : publication("block")}
+              {published ? null : publishDraft}
               <button
                 className="gk-btn"
                 form="gestao-lesson-form"

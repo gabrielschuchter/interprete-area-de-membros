@@ -487,6 +487,15 @@ export const GestaoLessonEditorForm = ({
     }
   }, [state.status]);
 
+  // The side "Publicar" button submits this form from far away; bring a
+  // failure message into view so it is not missed at the bottom of the page.
+  const saveRowRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (state.message && state.status !== "saved") {
+      saveRowRef.current?.scrollIntoView({ block: "center" });
+    }
+  }, [state.message, state.status]);
+
   return (
     <form
       action={formAction}
@@ -580,7 +589,7 @@ export const GestaoLessonEditorForm = ({
             }
           }}
         />
-        <div className="gl-lesson-save-row">
+        <div className="gl-lesson-save-row" ref={saveRowRef}>
           <SaveFeedback message={state.message} status={state.status} />
           <Button disabled={pending || !videoUploadCanSave} type="submit">
             {pending ? "Salvando…" : "Salvar alterações"}
