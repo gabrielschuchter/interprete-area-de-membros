@@ -22,9 +22,9 @@ import {
   notifyLessonAvailable,
   notifyModuleAvailable,
 } from "@/lib/notifications";
-import { getYouTubeDataAdapter } from "@/lib/youtube-adapter";
+import { verifyYouTubeVideoOnServer } from "@/lib/youtube-adapter";
 import { youtubePublicationIssue } from "@/lib/youtube-publication-policy";
-import { verifyYouTubeVideo } from "@/lib/youtube-verification";
+import type { verifyYouTubeVideo } from "@/lib/youtube-verification";
 
 const LIST_SPLIT = /[\n,]/;
 
@@ -926,8 +926,7 @@ const verifyLessonYouTube = async (videoAsset: LessonStatusVideo) => {
     (videoAsset.mediaExternalId
       ? `https://youtu.be/${videoAsset.mediaExternalId}`
       : "");
-  const { adapter } = await getYouTubeDataAdapter();
-  const result = await verifyYouTubeVideo(sourceUrl, adapter);
+  const result = await verifyYouTubeVideoOnServer(sourceUrl);
   const message = youtubePublicationIssue(result);
   return message === null
     ? { result, message: null }
@@ -993,11 +992,14 @@ const writeLessonStatus = async ({
             youtubeThumbnailUrl: verifiedYouTube.metadata.thumbnailUrl,
             youtubePrivacyStatus: verifiedYouTube.metadata.privacyStatus,
             youtubeEmbeddable: verifiedYouTube.metadata.embeddable,
+            // The keyless oEmbed check reports no duration or captions; keep
+            // what an earlier API check or the player stored.
             youtubeCaptionsAvailable:
-              verifiedYouTube.metadata.captionsAvailable,
+              verifiedYouTube.metadata.captionsAvailable ?? undefined,
             youtubeVerificationStatus: verifiedYouTube.status,
             youtubeCheckedAt: new Date(),
-            durationSeconds: verifiedYouTube.metadata.durationSeconds,
+            durationSeconds:
+              verifiedYouTube.metadata.durationSeconds ?? undefined,
           },
         });
         if (assetUpdate.count !== 1) {

@@ -2,7 +2,11 @@ import "server-only";
 
 import { env } from "@/env";
 import { createYouTubeDataApiAdapter } from "./youtube-data-api";
-import type { YouTubeDataAdapter } from "./youtube-verification";
+import { fetchYouTubeOEmbed } from "./youtube-oembed";
+import {
+  verifyYouTubeVideo,
+  type YouTubeDataAdapter,
+} from "./youtube-verification";
 
 export const getYouTubeDataAdapter = async (): Promise<{
   readonly adapter: YouTubeDataAdapter | null;
@@ -28,4 +32,15 @@ export const getYouTubeDataAdapter = async (): Promise<{
     adapter: createYouTubeDataApiAdapter(env.YOUTUBE_API_KEY),
     configured: true,
   };
+};
+
+// Verifies a single video. Without an API key it falls back to YouTube's
+// public oEmbed endpoint, which is enough to publish unlisted lessons.
+export const verifyYouTubeVideoOnServer = async (input: string) => {
+  const { adapter } = await getYouTubeDataAdapter();
+  return verifyYouTubeVideo(
+    input,
+    adapter,
+    adapter ? undefined : fetchYouTubeOEmbed
+  );
 };

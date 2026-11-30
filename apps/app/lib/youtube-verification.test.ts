@@ -164,4 +164,56 @@ describe("YouTube verification domain", () => {
       )
     ).toContain("Configure a chave");
   });
+
+  it("falls back to oEmbed without an API key and allows publishing", async () => {
+    const found = await verifyYouTubeVideo(
+      "https://youtu.be/AbC123xYz01",
+      null,
+      () =>
+        Promise.resolve({
+          kind: "found",
+          title: "Aula não listada",
+          thumbnailUrl: "https://i.ytimg.com/vi/AbC123xYz01/hqdefault.jpg",
+        })
+    );
+    expect(found).toMatchObject({
+      status: "EMBEDDABLE",
+      source: "OEMBED",
+      videoId: "AbC123xYz01",
+      metadata: {
+        title: "Aula não listada",
+        privacyStatus: "UNKNOWN",
+        embeddable: true,
+        durationSeconds: null,
+      },
+    });
+    expect(youtubePublicationIssue(found)).toBeNull();
+
+    const unsafeThumbnail = await verifyYouTubeVideo("AbC123xYz01", null, () =>
+      Promise.resolve({
+        kind: "found",
+        title: "Aula",
+        thumbnailUrl: "https://example.com/x.jpg",
+      })
+    );
+    expect(unsafeThumbnail.metadata?.thumbnailUrl).toBeNull();
+  });
+
+  it("maps oEmbed refusals to blocking statuses", async () => {
+    const disabled = await verifyYouTubeVideo("AbC123xYz01", null, () =>
+      Promise.resolve({ kind: "embedding_disabled" })
+    );
+    const missing = await verifyYouTubeVideo("AbC123xYz01", null, () =>
+      Promise.resolve({ kind: "not_found" })
+    );
+    const down = await verifyYouTubeVideo("AbC123xYz01", null, () =>
+      Promise.reject(new Error("network"))
+    );
+    expect(disabled.status).toBe("EMBEDDING_DISABLED");
+    expect(missing.status).toBe("PRIVATE_OR_NOT_FOUND");
+    expect(down.status).toBe("UNREACHABLE");
+    for (const result of [disabled, missing, down]) {
+      expect(youtubePublicationIssue(result)).not.toBeNull();
+    }
+  });
 });

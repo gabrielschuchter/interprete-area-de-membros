@@ -31,9 +31,9 @@ const modeCopy = {
   none: {
     chip: "Sem chave",
     detail:
-      "Sem a chave de API, vídeos do YouTube não podem ser verificados antes de publicar a aula. A chave é configurada no ambiente do servidor.",
+      "Sem a chave de API, a plataforma confirma só que o vídeo existe e permite incorporação, o que basta para publicar aulas. A visibilidade (não listado ou público), a duração e a importação de playlists dependem da chave, configurada no ambiente do servidor.",
     title: "Chave de API não configurada",
-    tone: "danger",
+    tone: "warn",
   },
 } as const;
 

@@ -17,7 +17,11 @@ export type YouTubeVerificationStatus =
   | "EMBEDDING_DISABLED"
   | "INVALID"
   | "UNREACHABLE"
-  | "NOT_CONFIGURED";
+  | "NOT_CONFIGURED"
+  // Confirmed through YouTube's public oEmbed endpoint when no API key is
+  // configured: the video exists and allows embedding, but its privacy
+  // (public or unlisted) and duration are unknown.
+  | "EMBEDDABLE";
 
 const youtubeVerificationStatuses: ReadonlySet<string> = new Set([
   "UNLISTED",
@@ -27,6 +31,7 @@ const youtubeVerificationStatuses: ReadonlySet<string> = new Set([
   "INVALID",
   "UNREACHABLE",
   "NOT_CONFIGURED",
+  "EMBEDDABLE",
 ]);
 
 export const isYouTubeVerificationStatus = (
@@ -71,6 +76,20 @@ export interface YouTubeDataAdapter {
   readonly source?: "API" | "DEVELOPMENT" | "TEST";
 }
 
+export type YouTubeOEmbedOutcome =
+  | {
+      readonly kind: "found";
+      readonly thumbnailUrl: string | null;
+      readonly title: string;
+    }
+  | { readonly kind: "embedding_disabled" }
+  | { readonly kind: "not_found" }
+  | { readonly kind: "unreachable" };
+
+export type YouTubeOEmbedLookup = (
+  videoId: string
+) => Promise<YouTubeOEmbedOutcome>;
+
 export const isYouTubePlaylistItemImportable = (
   metadata: YouTubeVideoMetadata | null
 ) =>
@@ -80,7 +99,7 @@ export const isYouTubePlaylistItemImportable = (
 
 export interface YouTubeVerificationResult {
   readonly metadata: YouTubeVideoMetadata | null;
-  readonly source: "API" | "DEVELOPMENT" | "TEST" | "NOT_CONFIGURED";
+  readonly source: "API" | "DEVELOPMENT" | "TEST" | "OEMBED" | "NOT_CONFIGURED";
   readonly status: YouTubeVerificationStatus;
   readonly videoId: string | null;
 }
@@ -132,9 +151,47 @@ export const classifyYouTubeMetadata = (
   return "UNREACHABLE";
 };
 
+const verifyWithOEmbed = async (
+  videoId: string,
+  lookup: YouTubeOEmbedLookup
+): Promise<YouTubeVerificationResult> => {
+  let outcome: YouTubeOEmbedOutcome;
+  try {
+    outcome = await lookup(videoId);
+  } catch {
+    outcome = { kind: "unreachable" };
+  }
+  if (outcome.kind === "found") {
+    return {
+      status: "EMBEDDABLE",
+      source: "OEMBED",
+      videoId,
+      metadata: {
+        videoId,
+        title: outcome.title,
+        thumbnailUrl: safeYouTubeThumbnailUrl(
+          outcome.thumbnailUrl ?? undefined
+        ),
+        privacyStatus: "UNKNOWN",
+        embeddable: true,
+        durationSeconds: null,
+        captionsAvailable: null,
+      },
+    };
+  }
+  let status: YouTubeVerificationStatus = "UNREACHABLE";
+  if (outcome.kind === "embedding_disabled") {
+    status = "EMBEDDING_DISABLED";
+  } else if (outcome.kind === "not_found") {
+    status = "PRIVATE_OR_NOT_FOUND";
+  }
+  return { status, source: "OEMBED", videoId, metadata: null };
+};
+
 export const verifyYouTubeVideo = async (
   input: string,
-  adapter: YouTubeDataAdapter | null
+  adapter: YouTubeDataAdapter | null,
+  oembedLookup?: YouTubeOEmbedLookup
 ): Promise<YouTubeVerificationResult> => {
   const videoId = getYoutubeVideoId(input);
   if (!videoId) {
@@ -146,6 +203,9 @@ export const verifyYouTubeVideo = async (
     };
   }
   if (!adapter) {
+    if (oembedLookup) {
+      return verifyWithOEmbed(videoId, oembedLookup);
+    }
     return {
       status: "NOT_CONFIGURED",
       source: "NOT_CONFIGURED",
