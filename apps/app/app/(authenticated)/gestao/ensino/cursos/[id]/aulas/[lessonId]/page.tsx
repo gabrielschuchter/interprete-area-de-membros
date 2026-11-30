@@ -10,6 +10,7 @@ import {
 import { ContentLinksSection } from "@/components/gestao/content-links-section";
 import { GestaoLessonEditorForm } from "@/components/gestao/gestao-lesson-editor-form";
 import { GestaoLessonPublication } from "@/components/gestao/gestao-lesson-publication";
+import { GestaoLessonSubmitButton } from "@/components/gestao/gestao-lesson-submit-button";
 import { requireGestaoAction } from "@/lib/gestao-authorization";
 import { gestaoVideoUploadLimit } from "@/lib/gestao-lesson-video-upload";
 import { GestaoEraseButton } from "../../../../../apagar/erase-dialog";
@@ -232,15 +233,12 @@ const GestaoLessonEditorPage = async ({
   // A draft publishes through the editor form, which saves pending edits
   // (such as a freshly verified video) first.
   const publishDraft = (
-    <button
+    <GestaoLessonSubmitButton
       className="gk-btn gk-btn--primary"
-      form="gestao-lesson-form"
-      name="publishAfterSave"
-      type="submit"
-      value="1"
-    >
-      Publicar
-    </button>
+      label="Publicar"
+      pendingLabel="Salvando e publicando…"
+      publish
+    />
   );
   const publication = (variant: "block" | "inline") => (
     <GestaoLessonPublication
@@ -429,13 +427,11 @@ const GestaoLessonEditorPage = async ({
             </div>
             <div className="gl-lesson-publication-actions">
               {published ? null : publishDraft}
-              <button
+              <GestaoLessonSubmitButton
                 className="gk-btn"
-                form="gestao-lesson-form"
-                type="submit"
-              >
-                {published ? "Salvar alterações" : "Salvar rascunho"}
-              </button>
+                label={published ? "Salvar alterações" : "Salvar rascunho"}
+                pendingLabel="Salvando…"
+              />
               {published ? publication("block") : null}
             </div>
             <p>
