@@ -97,6 +97,10 @@ interface YouTubeVerificationCardProperties {
   readonly lessonId: string;
   readonly lessonTitle: string;
   readonly onUseTitle?: (title: string) => void;
+  // Video id already stored on the lesson, and whether the editor form is
+  // saving; together they drive the "Salvar vídeo na aula" step.
+  readonly savedVideoId?: string | null;
+  readonly savePending?: boolean;
   readonly startAtSeconds?: number | null;
   readonly youtubeUrl: string;
 }
@@ -331,6 +335,8 @@ export const YouTubeVerificationCard = ({
   lessonId,
   lessonTitle,
   onUseTitle,
+  savedVideoId = null,
+  savePending = false,
   youtubeUrl,
 }: YouTubeVerificationCardProperties) => {
   const [input, setInput] = useState(youtubeUrl);
@@ -461,6 +467,60 @@ export const YouTubeVerificationCard = ({
         thumbnailUrl={thumbnailUrl}
         title={title}
       />
+      <SaveVideoStep
+        currentVideoId={result?.videoId ?? initialVideoId}
+        savedVideoId={savedVideoId}
+        savePending={savePending}
+        status={status}
+      />
     </section>
+  );
+};
+
+const savableStatuses: ReadonlySet<YouTubeVerificationStatus> = new Set([
+  "UNLISTED",
+  "PUBLIC",
+  "EMBEDDABLE",
+]);
+
+const SaveVideoStep = ({
+  currentVideoId,
+  savePending,
+  savedVideoId,
+  status,
+}: {
+  readonly currentVideoId: string | null;
+  readonly savePending: boolean;
+  readonly savedVideoId: string | null;
+  readonly status: YouTubeVerificationStatus | null;
+}) => {
+  if (!(status && savableStatuses.has(status) && currentVideoId)) {
+    return null;
+  }
+  const saved = savedVideoId === currentVideoId;
+  if (saved && !savePending) {
+    return (
+      <div className="gestao-youtube-save">
+        <output aria-live="polite">
+          <CircleCheckIcon aria-hidden="true" size={16} /> Vídeo salvo na aula.
+          Agora é só publicar.
+        </output>
+      </div>
+    );
+  }
+  return (
+    <div className="gestao-youtube-save">
+      <Button aria-busy={savePending} disabled={savePending} type="submit">
+        {savePending ? (
+          <LoaderCircleIcon aria-hidden="true" className="animate-spin" />
+        ) : null}
+        {savePending ? "Salvando vídeo…" : "Salvar vídeo na aula"}
+      </Button>
+      <output aria-live="polite">
+        {savePending
+          ? "Gravando o vídeo nesta aula."
+          : "O vídeo só fica na aula depois de salvar."}
+      </output>
+    </div>
   );
 };

@@ -18,6 +18,7 @@ import {
 } from "@/app/(authenticated)/gestao/ensino/cursos/actions";
 import { GestaoIcon } from "@/app/(authenticated)/gestao/gestao-icon";
 import { isYouTubeVerificationStatus } from "@/lib/youtube-verification";
+import { lessonSavePendingEvent } from "./gestao-lesson-submit-button";
 import { YouTubeVerificationCard } from "./youtube-verification-card";
 
 // The resumable uploader is the heaviest piece of this route and is only
@@ -259,6 +260,7 @@ const YouTubeFields = ({
   onEndAtChange,
   onStartAtChange,
   onTitleChange,
+  savePending,
   startAt,
 }: {
   readonly asset: GestaoLessonEditorFormProperties["asset"];
@@ -267,6 +269,7 @@ const YouTubeFields = ({
   readonly onEndAtChange: (value: string) => void;
   readonly onStartAtChange: (value: string) => void;
   readonly onTitleChange: (title: string) => void;
+  readonly savePending: boolean;
   readonly startAt: string;
 }) => (
   <>
@@ -294,6 +297,12 @@ const YouTubeFields = ({
       lessonId={lesson.id}
       lessonTitle={lesson.title}
       onUseTitle={onTitleChange}
+      savedVideoId={
+        asset?.mediaProvider === "YOUTUBE"
+          ? (asset.mediaExternalId ?? null)
+          : null
+      }
+      savePending={savePending}
       startAtSeconds={validSeconds(startAt)}
       youtubeUrl={
         asset?.youtubeSourceUrl ??
@@ -487,6 +496,23 @@ export const GestaoLessonEditorForm = ({
     }
   }, [state.status]);
 
+  // Buttons outside this form (header and side "Publicar") follow its
+  // progress through this event.
+  useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent(lessonSavePendingEvent, { detail: pending })
+    );
+  }, [pending]);
+
+  // The side "Publicar" button submits this form from far away; bring a
+  // failure message into view so it is not missed at the bottom of the page.
+  const saveRowRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (state.message && state.status !== "saved") {
+      saveRowRef.current?.scrollIntoView({ block: "center" });
+    }
+  }, [state.message, state.status]);
+
   return (
     <form
       action={formAction}
@@ -540,6 +566,7 @@ export const GestaoLessonEditorForm = ({
             onEndAtChange={setEndAt}
             onStartAtChange={setStartAt}
             onTitleChange={setTitle}
+            savePending={pending}
             startAt={startAt}
           />
         ) : (
@@ -580,7 +607,7 @@ export const GestaoLessonEditorForm = ({
             }
           }}
         />
-        <div className="gl-lesson-save-row">
+        <div className="gl-lesson-save-row" ref={saveRowRef}>
           <SaveFeedback message={state.message} status={state.status} />
           <Button disabled={pending || !videoUploadCanSave} type="submit">
             {pending ? "Salvando…" : "Salvar alterações"}

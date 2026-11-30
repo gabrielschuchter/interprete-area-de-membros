@@ -8900,8 +8900,26 @@
   width: 160px;
   height: 96px;
   object-fit: cover;
-  background: #410230;
+  background-color: #410230;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: cover;
   border-radius: 5px;
+}
+
+.gestao-youtube-save {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+}
+
+.gestao-youtube-save output {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 13px;
+  color: var(--gk-ink-2, #5c3a4b);
 }
 
 .gestao-youtube-preview-copy {

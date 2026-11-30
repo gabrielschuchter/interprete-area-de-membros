@@ -50,6 +50,7 @@ import {
   type YouTubeVerificationResult,
   type YouTubeVideoMetadata,
 } from "@/lib/youtube-verification";
+import { setGestaoLessonStatus } from "./course-actions";
 
 export interface GestaoLessonSaveState {
   readonly assetExpectedUpdatedAt: string;
@@ -1697,11 +1698,45 @@ export const saveGestaoLesson = async (
   revalidatePath(`/gestao/ensino/cursos/${courseId}/aulas/${lessonId}`);
   revalidatePath("/cursos");
 
+  const savedUpdatedAt = (savedLesson?.updatedAt ?? new Date()).toISOString();
+  let message = "Alterações salvas.";
+  let finalUpdatedAt = savedUpdatedAt;
+  // "Publicar" on a draft submits the editor form, so the video and fields the
+  // editor just changed are saved before the publication rules check them.
+  if (formText(formData, "publishAfterSave") === "1") {
+    const publishData = new FormData();
+    publishData.set("lessonId", lessonId);
+    publishData.set("status", ContentStatus.PUBLISHED);
+    publishData.set("expectedUpdatedAt", savedUpdatedAt);
+    publishData.set("idempotencyKey", randomUUID());
+    const publication = await setGestaoLessonStatus(
+      { status: "saved", message: "", idempotencyKey: "" },
+      publishData
+    );
+    if (publication.status !== "saved") {
+      return {
+        ...previousState,
+        status: "invalid",
+        message: `Alterações salvas, mas a aula não foi publicada: ${publication.message}`,
+        expectedUpdatedAt: savedUpdatedAt,
+        assetId: savedAssetId,
+        assetExpectedUpdatedAt: savedAsset?.updatedAt.toISOString() ?? "",
+        idempotencyKey: randomUUID(),
+      };
+    }
+    message = "Aula salva e publicada.";
+    const publishedLesson = await database.lesson.findUnique({
+      where: { id: lessonId },
+      select: { updatedAt: true },
+    });
+    finalUpdatedAt = (publishedLesson?.updatedAt ?? new Date()).toISOString();
+  }
+
   return {
     ...previousState,
     status: "saved",
-    message: "Alterações salvas.",
-    expectedUpdatedAt: (savedLesson?.updatedAt ?? new Date()).toISOString(),
+    message,
+    expectedUpdatedAt: finalUpdatedAt,
     assetId: savedAssetId,
     assetExpectedUpdatedAt: savedAsset?.updatedAt.toISOString() ?? "",
     idempotencyKey: randomUUID(),
