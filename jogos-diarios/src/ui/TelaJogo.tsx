@@ -1,5 +1,6 @@
 // Tela de um jogo (plano visual, seções 2 e 4.3 a 4.8): cabeçalho, dica, fileira das dicas,
 // grade e teclado; no fim, na mesma tela, o termo, a explicação e as ações.
+import * as som from "./som";
 import { Fragment, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { EstadoJogo, Sessao } from "../app/sessao";
 import { textoCompartilhar, textoCompartilharAcessivel } from "../motor/estatisticas";
@@ -9,7 +10,7 @@ import type { Cor, ExplicacaoExibida, JogoId } from "../motor/tipos";
 import { Grade, type LinhaDaGrade } from "./Grade";
 import { Brasao, Crivo, IconeMenu, IconeNumeros, IconeSeta, Wordmark } from "./icones";
 import { Teclado } from "./Teclado";
-import { JOGOS_INFO, MENSAGENS_VITORIA, EDICAO, NOME_COMPLETO, NOME_COR, NOME_FAMILIA, ORDEM, contagem, textoRecusa } from "./textos";
+import { JOGOS_INFO, MENSAGENS_VITORIA, EDICAO, NOME_COMPLETO, NOME_COR, NOME_FAMILIA, ORDEM, contagem, rotuloDaData, textoRecusa } from "./textos";
 
 // Tempos do plano (seção 5), iguais aos tokens --jogo-dur-*.
 const VIRAR = 350;
@@ -47,8 +48,10 @@ function abrirMenuDaArea() {
 export function TelaJogo(p: {
   sessao: Sessao;
   jogo: JogoId;
+  /** Dia do acervo (AAAA-MM-DD), ou null para hoje. */
+  dia?: string | null;
   versao: number; // muda quando a conta muda, para reabrir
-  abrirFolha: (f: "numeros" | "jogos") => void;
+  abrirFolha: (f: "numeros" | "jogos" | "anteriores") => void;
   irPara: (jogo: JogoId) => void;
   aoEntrar: () => void;
   aoTerminar: () => void;
@@ -75,7 +78,7 @@ export function TelaJogo(p: {
   };
 
   const abrir = useCallback(async () => {
-    const e = await sessao.abrir(jogo);
+    const e = p.dia ? await sessao.abrirDia(jogo, p.dia) : await sessao.abrir(jogo);
     setEstado(e);
     setDigitado([]);
     setMensagem(null);
@@ -85,7 +88,8 @@ export function TelaJogo(p: {
     setPula(false);
     setDicasVistas(e.dicas.length);
     telaRef.current?.scrollTo?.(0, 0);
-  }, [sessao, jogo]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessao, jogo, p.dia]);
 
   useEffect(() => {
     void abrir();
@@ -96,6 +100,7 @@ export function TelaJogo(p: {
   const total = estado ? totalLetras(estado.segmentos) : 0;
 
   const recusar = useCallback((texto: string) => {
+    som.recusa();
     setMensagem({ texto, tipo: "erro" });
     setAnuncio(texto);
     setTreme(true);
@@ -140,6 +145,8 @@ export function TelaJogo(p: {
       setMensagem(null);
       const linha = novo.palpites.length - 1;
       const duracao = escadaDe(total) * (total - 1) + VIRAR;
+      som.enviar();
+      som.revelar(novo.avaliacoes[linha] ?? [], escadaDe(total), VIRAR / 2);
       setRevelando(linha);
       agendar(() => {
         setRevelando(null);
@@ -147,11 +154,14 @@ export function TelaJogo(p: {
         setAnuncio(descreverTentativa(novo, linha));
         if (novo.status === "jogando") {
           setDicasVistas(novo.dicas.length);
+          som.dica();
         } else if (novo.status === "ganhou") {
           setMensagem({ texto: MENSAGENS_VITORIA[novo.palpites.length - 1], tipo: "acerto" });
           setPula(true);
+          som.vitoria();
           agendar(terminar, PULO + ESCADA_PULO * (total - 1) + ANTES_DO_FIM);
         } else {
+          som.derrota();
           agendar(terminar, ANTES_DO_FIM);
         }
       }, duracao);
@@ -163,16 +173,18 @@ export function TelaJogo(p: {
   const letra = useCallback(
     (l: string) => {
       if (!estado || estado.status !== "jogando" || revelando !== null) return;
+      if (digitado.length < total) som.tecla(digitado.length);
       setMensagem((m) => (m?.tipo === "erro" ? null : m));
       setDigitado((d) => (d.length < total ? [...d, l] : d));
     },
-    [estado, total, revelando],
+    [estado, total, revelando, digitado.length],
   );
   const apagar = useCallback(() => {
     if (revelando !== null) return;
+    if (digitado.length > 0) som.apagar();
     setMensagem((m) => (m?.tipo === "erro" ? null : m));
     setDigitado((d) => d.slice(0, -1));
-  }, [revelando]);
+  }, [revelando, digitado.length]);
 
   function soltarFoco(alvo: HTMLElement | null) {
     if (alvo && alvo !== document.body && (alvo.tagName === "BUTTON" || alvo.tagName === "A")) alvo.blur();
@@ -267,6 +279,16 @@ export function TelaJogo(p: {
       )}
 
       <div className="coluna-jogo">
+        {estado.arquivo && (
+          <div className="faixa-acervo">
+            <span>
+              <strong>Nº {estado.numero}</strong> {rotuloDaData(estado.data)}
+            </span>
+            <button type="button" className="botao-texto" onClick={() => p.irPara(jogo)}>
+              Voltar para hoje
+            </button>
+          </div>
+        )}
         {estado.deOntem && !terminou && <p className="aviso-ontem">Partida de ontem: você pode terminar até a meia-noite e meia.</p>}
         {noFim && estado.deOntem && (
           <div className="ja-virou">
@@ -298,7 +320,15 @@ export function TelaJogo(p: {
             saindo={fase === "saindo"}
           />
         )}
-        {noFim && terminou && <Fim sessao={sessao} estado={estado} irPara={p.irPara} agora={p.agora ?? (() => new Date())} />}
+        {noFim && terminou && (
+          <Fim
+            sessao={sessao}
+            estado={estado}
+            irPara={p.irPara}
+            anteriores={() => p.abrirFolha("anteriores")}
+            agora={p.agora ?? (() => new Date())}
+          />
+        )}
       </div>
 
       <p className="so-leitor" aria-live="polite">
@@ -410,7 +440,7 @@ function descreverTentativa(e: EstadoJogo, r: number): string {
 
 // ---------- Fim de partida (plano visual 4.8) ----------
 
-function Fim(p: { sessao: Sessao; estado: EstadoJogo; irPara: (j: JogoId) => void; agora: () => Date }) {
+function Fim(p: { sessao: Sessao; estado: EstadoJogo; irPara: (j: JogoId) => void; anteriores: () => void; agora: () => Date }) {
   const { sessao, estado } = p;
   const ganhou = estado.status === "ganhou";
   const [copiado, setCopiado] = useState<"" | "ok" | "manual">("");
@@ -441,6 +471,7 @@ function Fim(p: { sessao: Sessao; estado: EstadoJogo; irPara: (j: JogoId) => voi
     try {
       await navigator.clipboard.writeText(texto);
       setCopiado("ok");
+      som.copiado();
     } catch {
       setCopiado("manual");
     }
@@ -459,7 +490,13 @@ function Fim(p: { sessao: Sessao; estado: EstadoJogo; irPara: (j: JogoId) => voi
       <div className={`resultado resultado-${estado.status}`}>
         <Brasao tamanho={34} />
         <p className="frase-fim">
-          {ganhou ? MENSAGENS_VITORIA[estado.palpites.length - 1] : estado.deOntem ? "O termo de ontem era" : "O termo de hoje era"}
+          {ganhou
+            ? MENSAGENS_VITORIA[estado.palpites.length - 1]
+            : estado.arquivo
+              ? "O termo daquele dia era"
+              : estado.deOntem
+                ? "O termo de ontem era"
+                : "O termo de hoje era"}
         </p>
         <p className="termo-revelado">
           {estado.resposta}
@@ -471,10 +508,21 @@ function Fim(p: { sessao: Sessao; estado: EstadoJogo; irPara: (j: JogoId) => voi
           <button type="button" className="botao botao-principal" onClick={() => void copiar()}>
             Copiar resultado
           </button>
-          {proximo && (
-            <button type="button" className="botao botao-secundario proximo" onClick={() => p.irPara(proximo)}>
-              Jogar {NOME_COMPLETO[proximo]} <span aria-hidden="true">→</span>
-            </button>
+          {estado.arquivo ? (
+            <>
+              <button type="button" className="botao botao-secundario" onClick={p.anteriores}>
+                Outro dia
+              </button>
+              <button type="button" className="botao botao-secundario proximo" data-som="trocar" onClick={() => p.irPara(estado.jogo)}>
+                Voltar para hoje <span aria-hidden="true">→</span>
+              </button>
+            </>
+          ) : (
+            proximo && (
+              <button type="button" className="botao botao-secundario proximo" data-som="trocar" onClick={() => p.irPara(proximo)}>
+                Jogar {NOME_COMPLETO[proximo]} <span aria-hidden="true">→</span>
+              </button>
+            )
           )}
         </div>
         <p className="nota nota-copia" aria-live="polite">
@@ -482,7 +530,7 @@ function Fim(p: { sessao: Sessao; estado: EstadoJogo; irPara: (j: JogoId) => voi
         </p>
         {copiado === "manual" && <pre className="resultado-texto">{texto}</pre>}
         <p className="so-leitor">{textoCompartilharAcessivel(dados)}</p>
-        {faltaMs > 0 && !estado.deOntem && (
+        {faltaMs > 0 && !estado.deOntem && !estado.arquivo && (
           <p className="contagem">
             Próximo termo em <time>{contagem(faltaMs)}</time>
           </p>

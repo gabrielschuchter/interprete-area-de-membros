@@ -140,6 +140,10 @@ export interface ApiJogos {
   hoje(jogo: JogoId): Promise<DesafioPublico>;
   /** Sem conta: manda todos os palpites válidos até agora mais o novo (arquitetura 4.2). */
   palpite(jogo: JogoId, agendaId: string, palpites: string[], opcoes?: OpcoesPalpite): Promise<RespostaPalpite>;
+  /** Acervo: dias que já passaram, do mais recente ao primeiro. */
+  diasAnteriores?(jogo: JogoId): Promise<{ data: string; numero: number }[]>;
+  /** Acervo: o desafio de um dia que já passou. */
+  dia?(jogo: JogoId, data: string): Promise<DesafioPublico>;
 }
 
 export interface OpcoesPalpite {
@@ -149,4 +153,6 @@ export interface OpcoesPalpite {
    * mostrada, mas só aceita palpite novo se já tinha começado.
    */
   reavaliar?: boolean;
+  /** Partida de um dia anterior, jogada fora de hora pelo acervo: sem a regra da meia-noite. */
+  arquivo?: boolean;
 }

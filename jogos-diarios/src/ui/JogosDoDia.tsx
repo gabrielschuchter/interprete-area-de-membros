@@ -24,6 +24,7 @@ export interface PropsJogosDoDia {
   altoContraste: boolean;
   mudarContraste: (v: boolean) => void;
   comoJogar: () => void;
+  anteriores: () => void;
 }
 
 export function JogosDoDia(p: PropsJogosDoDia) {
@@ -60,6 +61,7 @@ function Corpo(p: PropsJogosDoDia) {
           <li key={j}>
             <button
               type="button"
+              data-som="trocar"
               className={`cartao-jogo${j === p.atual ? " atual" : ""}`}
               aria-current={j === p.atual ? "true" : undefined}
               onClick={() => p.escolher(j)}
@@ -89,9 +91,14 @@ function Corpo(p: PropsJogosDoDia) {
             onChange={(e) => p.mudarContraste(e.target.checked)}
           />
         </label>
-        <button type="button" className="botao botao-secundario" onClick={p.comoJogar}>
-          Como jogar
-        </button>
+        <div className="acoes-jogos">
+          <button type="button" className="botao botao-secundario" onClick={p.anteriores}>
+            Dias anteriores
+          </button>
+          <button type="button" className="botao botao-secundario" onClick={p.comoJogar}>
+            Como jogar
+          </button>
+        </div>
       </div>
       {!sessao.repo.persistente && <p className="nota">Este navegador não guarda o progresso. Ele some quando você fecha a página.</p>}
     </div>

@@ -216,6 +216,33 @@ describe("tela de jogo", () => {
     document.documentElement.classList.remove("alto-contraste");
   });
 
+  it("Dias anteriores: lista os dias, abre um dia passado e volta para hoje", async () => {
+    await montar("pbe");
+    await fecharFolha();
+    await clicar(botao("Jogos do dia, Evidência"), 50);
+    await clicar(botao("Dias anteriores"), 80);
+    const dias = [...document.querySelectorAll(".cartao-dia")];
+    expect(dias).toHaveLength(4); // 16 a 19 de dezembro
+    expect(dias[0].querySelector(".dia-numero")?.textContent).toBe("nº 4");
+    // Troca de aba: Psicologia, dia 17.
+    await clicar(botao("Psicologia"), 50);
+    const dia17 = [...document.querySelectorAll(".cartao-dia")].find((b) => b.querySelector(".dia-numero")?.textContent === "nº 2");
+    await clicar(dia17 as HTMLElement, 300);
+    expect(document.querySelector(".folha")).toBeNull();
+    expect(texto()).toContain("Nº 2");
+    expect(texto()).toContain("17 de dezembro");
+    const alvo = letrasJogaveis(segmentarResposta(desafioDoDia(banco, "psicologia", LANC, "2026-12-17").termo.exibicao));
+    await digitar(alvo);
+    await enviar(vencer(alvo.length));
+    expect(texto()).toContain("Outro dia");
+    expect(texto()).not.toContain("Próximo termo em");
+    expect(sessao.estatisticas("psicologia").jogadas).toBe(0);
+    await clicar(botao(/Voltar para hoje/), 80);
+    expect(document.querySelector(".faixa-acervo")).toBeNull();
+    expect(botao("Jogos do dia, Psicologia")).toBeTruthy();
+    expect(sessao.resumoDeHoje("psicologia").status).toBe("novo");
+  });
+
   it("estatísticas do jogo, sem conta nem ranking", async () => {
     await montar("nutricao");
     await fecharFolha();

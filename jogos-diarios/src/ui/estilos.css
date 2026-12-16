@@ -2163,3 +2163,207 @@ hr {
     display: none;
   }
 }
+
+/* Jogos do dia: os dois botões do rodapé lado a lado */
+.acoes-jogos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.rodape-jogos .acoes-jogos .botao {
+  align-self: auto;
+}
+
+/* Dias anteriores: abas dos jogos e grade de dias */
+.folha-anteriores .folha-caixa {
+  width: min(640px, 100%);
+}
+
+.anteriores {
+  gap: var(--space-4);
+}
+
+.abas-jogos {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-sunken);
+}
+
+.aba-jogo {
+  min-height: 40px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--text-secondary);
+  border: 1px solid transparent;
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
+}
+
+.aba-jogo.atual {
+  background-color: var(--white);
+  color: var(--crimson-violet);
+  border-color: var(--crimson-violet);
+}
+
+@media (hover: hover) {
+  .aba-jogo:not(.atual):hover {
+    color: var(--crimson-violet);
+  }
+}
+
+.resumo-acervo {
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.grade-dias {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  gap: var(--space-2);
+}
+
+.cartao-dia {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    "data numero"
+    "semana semana"
+    "pe pe";
+  row-gap: 2px;
+  width: 100%;
+  padding: var(--space-3);
+  border: 1px solid var(--jogo-carta-fio);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-page);
+  text-align: left;
+  transition:
+    border-color var(--dur-fast) var(--ease-standard),
+    transform var(--dur-fast) var(--ease-standard),
+    background-color var(--dur-fast) var(--ease-standard);
+  animation: dia-entra 260ms var(--ease-standard) both;
+}
+
+.grade-dias > li:nth-child(n + 2) .cartao-dia {
+  animation-delay: 30ms;
+}
+.grade-dias > li:nth-child(n + 4) .cartao-dia {
+  animation-delay: 60ms;
+}
+.grade-dias > li:nth-child(n + 8) .cartao-dia {
+  animation-delay: 90ms;
+}
+
+@keyframes dia-entra {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (hover: hover) {
+  .cartao-dia:hover {
+    border-color: var(--violet-40);
+    transform: translateY(-2px);
+  }
+}
+
+.cartao-dia.atual {
+  border-color: var(--crimson-violet);
+  background-color: var(--white);
+}
+
+.cartao-dia.dia-ganhou,
+.cartao-dia.dia-perdeu {
+  background-color: var(--paper-light);
+}
+
+.dia-data {
+  grid-area: data;
+  font-family: var(--font-serif);
+  font-size: 15px;
+  color: var(--text-secondary);
+}
+
+.dia-data strong {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--crimson-violet);
+}
+
+.dia-numero {
+  grid-area: numero;
+  align-self: start;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.dia-semana {
+  grid-area: semana;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.dia-pe {
+  grid-area: pe;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: var(--space-2);
+}
+
+.dia-estado {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--crimson-violet);
+}
+
+.cartao-dia.dia-novo .dia-estado {
+  text-decoration: underline;
+  text-decoration-color: var(--violet-40);
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 420px) {
+  .abas-jogos {
+    grid-template-columns: 1fr 1fr;
+  }
+  .grade-dias {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Partida de um dia anterior: data à esquerda, volta para hoje à direita */
+.faixa-acervo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--text-secondary);
+}
+
+.faixa-acervo strong {
+  font-weight: 600;
+  color: var(--crimson-violet);
+  margin-right: 4px;
+}
+
+.faixa-acervo .botao-texto {
+  min-height: 36px;
+  font-size: 14px;
+  white-space: nowrap;
+}

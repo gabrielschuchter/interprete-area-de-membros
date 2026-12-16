@@ -7,10 +7,11 @@ import { avaliar } from "../motor/avaliar";
 import { dataSP, mesDe } from "../motor/dia";
 import type { Cor, JogoId } from "../motor/tipos";
 import { Casa } from "./Grade";
+import * as som from "./som";
 import { Brasao, IconeFechar } from "./icones";
 import { NOME_COMPLETO, NOME_COR, nomeDoMes } from "./textos";
 
-export type QualFolha = "ajuda" | "numeros" | "jogos" | "importar" | null;
+export type QualFolha = "ajuda" | "numeros" | "jogos" | "anteriores" | "importar" | null;
 
 const DUR_FOLHA = 260; // saída: caixa some e o desfoque do fundo se desfaz
 
@@ -35,12 +36,14 @@ export function Folha(p: {
   const sair = () => {
     if (fechou.current) return;
     fechou.current = true;
+    som.fecharJanela();
     setSaindo(true);
     window.setTimeout(p.fechar, DUR_FOLHA);
   };
 
   useEffect(() => {
     const anterior = document.activeElement as HTMLElement | null;
+    som.abrirJanela();
     tituloRef.current?.focus({ preventScroll: true });
     const tecla = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
