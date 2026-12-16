@@ -348,6 +348,26 @@ export function PilhaDicas({ dicas }: { dicas: string[] }) {
   const antes = useRef<Map<number, number>>(new Map());
   const qtd = useRef(dicas.length);
   const [inteiras, setInteiras] = useState(false);
+  const alturaAntes = useRef<number | null>(null);
+
+  // Abrir e fechar a pilha: a altura vai da antiga para a nova (a grade embaixo acompanha, porque
+  // ela se mede a cada quadro) e o texto das dicas antigas aparece aos poucos.
+  const alternar = () => {
+    alturaAntes.current = lista.current?.getBoundingClientRect().height ?? null;
+    setInteiras((v) => !v);
+  };
+  useLayoutEffect(() => {
+    const el = lista.current;
+    const de = alturaAntes.current;
+    alturaAntes.current = null;
+    if (!el || de === null || typeof el.animate !== "function") return;
+    const para = el.getBoundingClientRect().height;
+    if (Math.abs(para - de) < 1) return;
+    el.animate([{ height: `${de}px` }, { height: `${para}px` }], { duration: 320, easing: "cubic-bezier(.2, 0, 0, 1)" });
+    for (const t of el.querySelectorAll<HTMLElement>(".carta-dica:not(.atual) .dica-texto")) {
+      t.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 360, easing: "ease-out" });
+    }
+  }, [inteiras]);
 
   useLayoutEffect(() => {
     const el = lista.current;
@@ -406,11 +426,26 @@ export function PilhaDicas({ dicas }: { dicas: string[] }) {
             <span key={i} className={i < dicas.length ? "aberta" : undefined} />
           ))}
         </span>
-        <span className="pilha-numero" aria-hidden="true">
-          Dica <b>{dicas.length}</b> de 6
-        </span>
+        {dicas.length > 1 ? (
+          <button
+            type="button"
+            className="abrir-pilha pilha-numero"
+            aria-expanded={inteiras}
+            aria-label={inteiras ? "Recolher as dicas" : "Mostrar todas as dicas inteiras"}
+            onClick={alternar}
+          >
+            <span aria-hidden="true">
+              Dica <b>{dicas.length}</b> de 6
+            </span>
+            <IconeSeta />
+          </button>
+        ) : (
+          <span className="pilha-numero" aria-hidden="true">
+            Dica <b>{dicas.length}</b> de 6
+          </span>
+        )}
       </div>
-      <ol className="pilha" ref={lista} onClick={() => setInteiras((v) => !v)}>
+      <ol className="pilha" ref={lista} onClick={() => dicas.length > 1 && alternar()}>
         {ordem.map(({ t, i }) => (
           <li key={i} data-n={i} className={`carta-dica${i === dicas.length - 1 ? " atual" : ""}`}>
             <span className="carta-n" aria-hidden="true">
