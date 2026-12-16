@@ -8,6 +8,7 @@ import { dataSP } from "../motor/dia";
 import { JOGOS, type JogoId } from "../motor/tipos";
 import { Abertura, chaveAbertura } from "./Abertura";
 import { ComoJogar, Estatisticas, Importar, type QualFolha } from "./Folhas";
+import { DiasAnteriores } from "./Anteriores";
 import { JogosDoDia } from "./JogosDoDia";
 import { useModoDaTela } from "./layout";
 import { TelaJogo } from "./TelaJogo";
@@ -57,6 +58,10 @@ export function App({
 }) {
   useModoDaTela();
   const [rota, setRota] = useState<JogoId>(() => rotaDoEndereco() ?? primeiroAberto(sessao));
+  // Dia do acervo aberto (AAAA-MM-DD), ou null para o dia de hoje.
+  const [dia, setDia] = useState<string | null>(null);
+  const rotaRef = useRef(rota);
+  rotaRef.current = rota;
   const [folha, setFolha] = useState<QualFolha>(null);
   const [altoContraste, setAltoContraste] = useState(() => sessao.preferencias().altoContraste);
   const [versaoConta, setVersaoConta] = useState(0); // reabre o jogo quando a conta muda
@@ -64,13 +69,18 @@ export function App({
   const [mostrarAbertura, setMostrarAbertura] = useState(() => abertura && !jaViuAberturaHoje(agora()));
   const [historico] = useState(podeUsarHistorico);
   // Jogo escolhido na folha enquanto o voltar ainda fecha a folha: aplicado no popstate.
-  const pendente = useRef<JogoId | null>(null);
+  const pendente = useRef<{ jogo: JogoId; dia: string | null } | null>(null);
 
   // Endereço trocado à mão ou pelo voltar.
   useEffect(() => {
     const f = () => {
       const r = rotaDoEndereco();
-      if (r) setRota(r);
+      // Só troca quando o endereço aponta outro jogo: a troca feita aqui dentro também mexe no
+      // endereço, e alguns navegadores avisam disso como hashchange.
+      if (r && r !== rotaRef.current) {
+        setRota(r);
+        setDia(null);
+      }
     };
     window.addEventListener("hashchange", f);
     return () => window.removeEventListener("hashchange", f);
@@ -83,8 +93,9 @@ export function App({
       const j = pendente.current;
       if (j) {
         pendente.current = null;
-        trocarEndereco(j);
-        setRota(j);
+        trocarEndereco(j.jogo);
+        setRota(j.jogo);
+        setDia(j.dia);
       }
     };
     window.addEventListener("popstate", f);
@@ -117,6 +128,7 @@ export function App({
   }, [historico]);
 
   function trocarEndereco(j: JogoId) {
+    rotaRef.current = j; // antes do replaceState, que pode avisar hashchange na hora
     if (!historico) return;
     try {
       history.replaceState(history.state, "", `#${j}`);
@@ -143,19 +155,21 @@ export function App({
   const irPara = useCallback((j: JogoId) => {
     trocarEndereco(j);
     setRota(j);
+    setDia(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [historico]);
 
-  const escolher = (j: JogoId) => {
+  const escolher = (j: JogoId, data: string | null = null) => {
     // Com a folha no histórico, o voltar a fecha e o popstate troca o jogo depois, já na entrada
     // certa; trocar antes faria o voltar trazer o endereço do jogo anterior de volta.
     if (naFolhaDoHistorico()) {
-      pendente.current = j;
+      pendente.current = { jogo: j, dia: data };
       history.back();
       return;
     }
     setFolha(null);
     irPara(j);
+    setDia(data);
   };
 
   const entrar = () => {
@@ -176,9 +190,10 @@ export function App({
   return (
     <>
       <TelaJogo
-        key={`${rota}-${versaoConta}`}
+        key={`${rota}-${dia ?? "hoje"}-${versaoConta}`}
         sessao={sessao}
         jogo={rota}
+        dia={dia}
         versao={versaoConta}
         abrirFolha={abrirFolha}
         irPara={irPara}
@@ -201,7 +216,11 @@ export function App({
             sessao.gravarPreferencias({ altoContraste: v });
           }}
           comoJogar={() => setFolha("ajuda")}
+          anteriores={() => setFolha("anteriores")}
         />
+      )}
+      {folha === "anteriores" && (
+        <DiasAnteriores fechar={fechar} sessao={sessao} atual={rota} diaAtual={dia} escolher={(j, d) => escolher(j, d)} />
       )}
       {folha === "importar" && (
         <Importar

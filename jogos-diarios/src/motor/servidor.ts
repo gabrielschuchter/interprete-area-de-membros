@@ -43,6 +43,12 @@ export interface OpcoesServidor {
   banco: Banco;
   /** Primeiro dia do jogo (número 1). */
   lancamento: string;
+  /**
+   * Dia em que sai o primeiro desafio da agenda (o dia 1 de DIAS_PUBLICADOS). Padrão: o
+   * lançamento. Quando vem depois do lançamento, os dias entre os dois pegam desafios do fim
+   * da agenda: é um acervo de dias anteriores montado só para o protótipo.
+   */
+  estreia?: string;
   relogio?: () => Date;
   validador?: ValidadorPalavras;
   regras?: Regras;
@@ -63,11 +69,13 @@ export function numeroDoDia(lancamento: string, data: string): number {
  * Na área de membros, isto vira a tabela Agenda, montada por script (arquitetura 10),
  * sem repetição de termo.
  */
-export function desafioDoDia(banco: Banco, jogo: JogoId, lancamento: string, data: string): Desafio {
+export function desafioDoDia(banco: Banco, jogo: JogoId, lancamento: string, data: string, estreia = lancamento): Desafio {
   const fila = filaDoJogo(banco, jogo);
   if (fila.length === 0) throw new Error(`sem desafios para ${jogo}`);
-  const n = numeroDoDia(lancamento, data) - 1;
-  return fila[n % fila.length];
+  const desde = diasEntre(lancamento, data) < 0 ? lancamento : data;
+  const k = diasEntre(estreia, desde);
+  // Antes da estreia (acervo do protótipo): conta do fim da agenda para trás.
+  return fila[((k % fila.length) + fila.length) % fila.length];
 }
 
 /** Identificador do dia na agenda, no formato da arquitetura 0.2: "pbe:2027-03-14". */
@@ -135,6 +143,7 @@ export function montarExplicacao(desafio: Desafio, banco: Banco): ExplicacaoExib
 export class ServidorLocal implements ApiJogos {
   private banco: Banco;
   private lancamento: string;
+  private estreia: string;
   private relogio: () => Date;
   private validador: ValidadorPalavras;
   private regras: Regras;
@@ -142,6 +151,7 @@ export class ServidorLocal implements ApiJogos {
   constructor(o: OpcoesServidor) {
     this.banco = o.banco;
     this.lancamento = o.lancamento;
+    this.estreia = o.estreia ?? o.lancamento;
     this.relogio = o.relogio ?? (() => new Date());
     this.regras = o.regras ?? REGRAS_PADRAO;
     // Sem dicionário (Q3 da frente 01), qualquer validador passado é ignorado.
@@ -149,9 +159,36 @@ export class ServidorLocal implements ApiJogos {
   }
 
   hojeSync(jogo: JogoId): DesafioPublico {
+    return this.publico(jogo, dataSP(this.relogio()));
+  }
+
+  /** Dias que já passaram, do mais recente (ontem) ao lançamento. */
+  diasAnterioresSync(jogo: JogoId): { data: string; numero: number }[] {
+    const hoje = dataSP(this.relogio());
+    const out: { data: string; numero: number }[] = [];
+    for (let d = somarDias(hoje, -1); diasEntre(this.lancamento, d) >= 0; d = somarDias(d, -1)) {
+      out.push({ data: d, numero: numeroDoDia(this.lancamento, d) });
+    }
+    void jogo;
+    return out;
+  }
+
+  async diasAnteriores(jogo: JogoId) {
+    return this.diasAnterioresSync(jogo);
+  }
+
+  /** Desafio de um dia que já passou, para jogar fora de hora (acervo). */
+  async dia(jogo: JogoId, data: string): Promise<DesafioPublico> {
+    const hoje = dataSP(this.relogio());
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || data > hoje || diasEntre(this.lancamento, data) < 0) {
+      throw new Error("desafio_inexistente");
+    }
+    return this.publico(jogo, data);
+  }
+
+  private publico(jogo: JogoId, data: string): DesafioPublico {
     const agora = this.relogio();
-    const data = dataSP(agora);
-    const d = desafioDoDia(this.banco, jogo, this.lancamento, data);
+    const d = desafioDoDia(this.banco, jogo, this.lancamento, data, this.estreia);
     const segs = segmentarResposta(d.termo.exibicao);
     return {
       agendaId: idDoDesafio(jogo, data),
@@ -193,7 +230,9 @@ export class ServidorLocal implements ApiJogos {
     // começado ontem e se ainda não passou de 00:30 de hoje (TOLERANCIA_MEIA_NOITE_MIN).
     // Sem conta o servidor não guarda estado: "já começada" quer dizer que a lista traz pelo
     // menos um palpite anterior ao novo. Numa releitura (reavaliar), basta um palpite.
-    if (id.data < hoje) {
+    if (id.data < hoje && opcoes.arquivo) {
+      if (diasEntre(this.lancamento, id.data) < 0) return { ...vazio, motivo: "desafio_inexistente" };
+    } else if (id.data < hoje) {
       const ontem = somarDias(hoje, -1);
       const dentroDaFolga = dataSP(new Date(agora.getTime() - TOLERANCIA_MEIA_NOITE_MIN * 60_000)) === ontem;
       const minimo = opcoes.reavaliar ? 1 : 2;
@@ -201,7 +240,7 @@ export class ServidorLocal implements ApiJogos {
         return { ...vazio, motivo: "dia_encerrado" };
       }
     }
-    const desafio = desafioDoDia(this.banco, jogo, this.lancamento, id.data);
+    const desafio = desafioDoDia(this.banco, jogo, this.lancamento, id.data, this.estreia);
     const segs: SegmentoResposta[] = segmentarResposta(desafio.termo.exibicao);
     const resposta = letrasJogaveis(segs);
     const exib = letrasExibicao(segs);

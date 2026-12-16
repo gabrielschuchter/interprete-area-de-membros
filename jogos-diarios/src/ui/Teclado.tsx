@@ -17,7 +17,7 @@ export function Teclado(p: {
   pronto?: boolean;
 }) {
   return (
-    <div className={`teclado${p.saindo ? " saindo" : ""}`} role="group" aria-label="Teclado">
+    <div className={`teclado${p.saindo ? " saindo" : ""}`} role="group" aria-label="Teclado" data-som="proprio">
       {FILEIRAS.map((f, i) => (
         <div className="fileira" key={f}>
           {[...f].map((l) => {
