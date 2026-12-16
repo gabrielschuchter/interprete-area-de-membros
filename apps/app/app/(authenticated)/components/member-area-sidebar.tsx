@@ -84,6 +84,40 @@ const sidebarItemClassName =
   "rounded-sm py-2.5 data-[active=true]:border-sidebar-primary data-[active=true]:border-l-2 data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground group-data-[collapsible=icon]:data-[active=true]:border-l-0 group-data-[collapsible=icon]:data-[active=true]:shadow-[inset_2px_0_0_var(--sidebar-primary)]";
 
 const whitespacePattern = /\s+/;
+
+const SidebarNavigationItem = ({
+  active,
+  href,
+  icon: Icon,
+  label,
+  onNavigationStart,
+}: {
+  readonly active: boolean;
+  readonly href: string;
+  readonly icon: typeof HouseIcon;
+  readonly label: string;
+  readonly onNavigationStart: (href: string) => void;
+}) => (
+  <SidebarMenuItem>
+    <SidebarMenuButton
+      asChild
+      className={sidebarItemClassName}
+      isActive={active}
+      tooltip={label}
+    >
+      <IntentLink
+        aria-current={active ? "page" : undefined}
+        aria-label={label}
+        href={href}
+        onNavigationStart={onNavigationStart}
+      >
+        <Icon aria-hidden="true" />
+        <span className="group-data-[collapsible=icon]:hidden">{label}</span>
+      </IntentLink>
+    </SidebarMenuButton>
+  </SidebarMenuItem>
+);
+
 const ManagementSidebarEntry = ({
   activePath,
   enabled,
@@ -103,24 +137,13 @@ const ManagementSidebarEntry = ({
   const active = isMemberSidebarPathActive(activePath, targetPath, ["/gestao"]);
 
   return (
-    <SidebarMenuItem>
-      <SidebarMenuButton
-        asChild
-        className={sidebarItemClassName}
-        isActive={active}
-        tooltip={label}
-      >
-        <IntentLink
-          aria-current={active ? "page" : undefined}
-          aria-label={label}
-          href={href}
-          onNavigationStart={onNavigationStart}
-        >
-          <BookOpenIcon aria-hidden="true" />
-          <span className="group-data-[collapsible=icon]:hidden">{label}</span>
-        </IntentLink>
-      </SidebarMenuButton>
-    </SidebarMenuItem>
+    <SidebarNavigationItem
+      active={active}
+      href={href}
+      icon={BookOpenIcon}
+      label={label}
+      onNavigationStart={onNavigationStart}
+    />
   );
 };
 
@@ -345,28 +368,13 @@ const MemberAreaSidebarView = ({
             role="group"
           >
             <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  asChild
-                  className="rounded-sm py-2.5 data-[active=true]:border-sidebar-primary data-[active=true]:border-l-2 data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground group-data-[collapsible=icon]:data-[active=true]:border-l-0 group-data-[collapsible=icon]:data-[active=true]:shadow-[inset_2px_0_0_var(--sidebar-primary)]"
-                  isActive={isActivePath("/gravacoes")}
-                  tooltip="Minhas gravações"
-                >
-                  <IntentLink
-                    aria-current={
-                      isActivePath("/gravacoes") ? "page" : undefined
-                    }
-                    aria-label="Minhas gravações"
-                    href="/gravacoes"
-                    onNavigationStart={handleNavigationStart}
-                  >
-                    <VideoIcon aria-hidden="true" />
-                    <span className="group-data-[collapsible=icon]:hidden">
-                      Minhas gravações
-                    </span>
-                  </IntentLink>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
+              <SidebarNavigationItem
+                active={isActivePath("/gravacoes")}
+                href="/gravacoes"
+                icon={VideoIcon}
+                label="Minhas gravações"
+                onNavigationStart={handleNavigationStart}
+              />
             </SidebarMenu>
           </SidebarGroup>
         </SidebarHeader>
@@ -374,55 +382,24 @@ const MemberAreaSidebarView = ({
           <SidebarGroup className="pt-3 group-data-[collapsible=icon]:px-0">
             <SidebarMenu>
               {mainNavigation.map((item) => (
-                <SidebarMenuItem key={item.href}>
-                  <SidebarMenuButton
-                    asChild
-                    className="rounded-sm py-2.5 data-[active=true]:border-sidebar-primary data-[active=true]:border-l-2 data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground group-data-[collapsible=icon]:data-[active=true]:border-l-0 group-data-[collapsible=icon]:data-[active=true]:shadow-[inset_2px_0_0_var(--sidebar-primary)]"
-                    isActive={isActivePath(item.href)}
-                    tooltip={item.label}
-                  >
-                    <IntentLink
-                      aria-current={
-                        isActivePath(item.href) ? "page" : undefined
-                      }
-                      aria-label={item.label}
-                      href={item.href}
-                      onNavigationStart={handleNavigationStart}
-                    >
-                      <item.icon aria-hidden="true" />
-                      <span className="group-data-[collapsible=icon]:hidden">
-                        {item.label}
-                      </span>
-                    </IntentLink>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
+                <SidebarNavigationItem
+                  active={isActivePath(item.href)}
+                  href={item.href}
+                  icon={item.icon}
+                  key={item.href}
+                  label={item.label}
+                  onNavigationStart={handleNavigationStart}
+                />
               ))}
             </SidebarMenu>
             <SidebarMenu className="mt-5 border-sidebar-border border-t pt-4">
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  asChild
-                  className={sidebarItemClassName}
-                  isActive={isActivePath(gamesNavigationItem.href)}
-                  tooltip={gamesNavigationItem.label}
-                >
-                  <IntentLink
-                    aria-current={
-                      isActivePath(gamesNavigationItem.href)
-                        ? "page"
-                        : undefined
-                    }
-                    aria-label={gamesNavigationItem.label}
-                    href={gamesNavigationItem.href}
-                    onNavigationStart={handleNavigationStart}
-                  >
-                    <gamesNavigationItem.icon aria-hidden="true" />
-                    <span className="group-data-[collapsible=icon]:hidden">
-                      {gamesNavigationItem.label}
-                    </span>
-                  </IntentLink>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
+              <SidebarNavigationItem
+                active={isActivePath(gamesNavigationItem.href)}
+                href={gamesNavigationItem.href}
+                icon={gamesNavigationItem.icon}
+                label={gamesNavigationItem.label}
+                onNavigationStart={handleNavigationStart}
+              />
               {canManageContent ? (
                 <ManagementSidebarEntry
                   activePath={activePath}
