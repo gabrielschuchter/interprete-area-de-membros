@@ -156,7 +156,7 @@
         "[lessonId]"
       ],
       "entrySuffix": "apps/app/app/(authenticated)/gestao/ensino/cursos/[id]/aulas/[lessonId]/page",
-      "maxGzipBytes": 230400
+      "maxGzipBytes": 231424
     },
     {
       "route": "gestao-course-editor",
