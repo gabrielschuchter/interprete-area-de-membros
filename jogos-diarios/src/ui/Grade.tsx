@@ -109,6 +109,8 @@ export function Grade({ segmentos, linhas, medir }: { segmentos: Segmento[]; lin
   }, [medir]);
 
   const calc = layout(segmentos, caixa.w, caixa.h, caixa.vao);
+  // Casa que a largura permite: a altura mínima da grade não passa disso (CSS, --casa-larg).
+  const casaLarg = layout(segmentos, caixa.w, 100000, caixa.vao).casa;
   let casa = calc.casa;
   if (medir) ultima.current = casa;
   else if (ultima.current) casa = ultima.current;
@@ -118,7 +120,7 @@ export function Grade({ segmentos, linhas, medir }: { segmentos: Segmento[]; lin
   const estilo = { "--casa": `${casa}px`, "--vao": `${caixa.vao}px`, "--escada": `${escada}ms` } as CSSProperties;
 
   return (
-    <div className={`grade-area${medir ? " medindo" : ""}`} ref={ref}>
+    <div className={`grade-area${medir ? " medindo" : ""}`} ref={ref} style={{ "--casa-larg": `${casaLarg}px` } as CSSProperties}>
       <div className="grade" style={estilo} data-casa={casa}>
         {linhas.map((l, r) => (
           <div

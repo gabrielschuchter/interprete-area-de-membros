@@ -391,51 +391,50 @@ hr {
   flex: none;
 }
 
-/* Tela larga: grade e teclado no centro da tela; dicas numa coluna à esquerda */
-@media (min-width: 1200px) and (min-height: 620px) {
-  [data-modo="normal"] .tela-jogo:not(.fase-fim) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) min(552px, 44vw) minmax(0, 1fr);
-    grid-template-rows: var(--jogo-cabecalho) minmax(0, 1fr) auto;
-    grid-template-areas:
-      "cab cab cab"
-      "dicas jogo ."
-      "dicas lado .";
+/* Tudo em uma coluna, no celular e no computador: dicas em cima, grade no meio, teclado embaixo
+   (pedido do Gabriel, 16/12/2026, para gravar na vertical). A grade tem altura mínima: a pilha
+   de dicas aberta encolhe e rola por dentro, nunca esmaga a grade nem invade o teclado. */
+[data-modo="normal"] .tela-jogo:not(.fase-fim) > .coluna-dicas,
+[data-modo="compacto"] .tela-jogo:not(.fase-fim) > .coluna-dicas {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: var(--space-2);
+}
+
+[data-modo="normal"] .tela-jogo:not(.fase-fim) > .coluna-jogo,
+[data-modo="compacto"] .tela-jogo:not(.fase-fim) > .coluna-jogo {
+  flex: 1 0 auto;
+  min-height: auto;
+}
+
+[data-modo="normal"] .tela-jogo:not(.fase-fim) .grade-area,
+[data-modo="compacto"] .tela-jogo:not(.fase-fim) .grade-area {
+  min-height: calc(6 * min(var(--casa-min, 30px), var(--casa-larg, 999px)) + 5 * 5px);
+}
+
+[data-modo="normal"] .tela-jogo:not(.fase-fim) .grade-envoltorio,
+[data-modo="compacto"] .tela-jogo:not(.fase-fim) .grade-envoltorio {
+  min-height: auto;
+}
+
+[data-modo="compacto"] .tela-jogo {
+  --casa-min: 26px;
+}
+
+@media (min-width: 768px) and (min-height: 820px) {
+  [data-modo="normal"] .tela-jogo {
+    --casa-min: 34px;
   }
-  [data-modo="normal"] .tela-jogo:not(.fase-fim) > .cabecalho {
-    grid-area: cab;
-  }
-  [data-modo="normal"] .tela-jogo:not(.fase-fim) > .coluna-dicas {
-    grid-area: dicas;
-    width: min(400px, 100% - var(--space-6) - var(--space-6));
-    max-width: none;
-    margin: 0 var(--space-6) 0 auto;
-    padding: 0;
-    align-self: center;
-  }
-  [data-modo="normal"] .tela-jogo:not(.fase-fim) > .coluna-jogo {
-    grid-area: jogo;
-    padding: 0;
-  }
-  [data-modo="normal"] .tela-jogo:not(.fase-fim) > .coluna-lado {
-    grid-area: lado;
-    padding: 0 0 var(--space-5);
-  }
-  [data-modo="normal"] .pilha-dicas {
-    margin-top: 0;
-  }
-  [data-modo="normal"] .carta-dica .dica-texto {
-    font-size: 14.5px;
-  }
+}
+
+@media (min-width: 768px) {
   [data-modo="normal"] .carta-dica.atual .dica-texto {
     font-size: 18px;
   }
-  [data-modo="normal"] .carta-dica {
-    padding-top: 8px;
-    padding-bottom: 8px;
-  }
-  [data-modo="normal"] .carta-dica.atual {
-    padding: var(--space-4) var(--space-4) var(--space-4) var(--space-3);
+  [data-modo="normal"] .carta-dica .dica-texto {
+    font-size: 14.5px;
   }
 }
 
@@ -661,22 +660,62 @@ hr {
   }
 }
 
-/* Celular: as dicas antigas ocupam uma linha cada; um toque na pilha
-   mostra todas inteiras. A de cima fica sempre inteira. O texto todo está no leitor de tela. */
-@media (max-width: 1199px) {
-  .pilha-dicas:not(.inteiras) .carta-dica:not(.atual) .dica-texto {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 1;
-    overflow: hidden;
-  }
-  .pilha-dicas:not(.inteiras) .carta-dica:not(.atual) {
-    padding-top: 3px;
-    padding-bottom: 3px;
-  }
-  .pilha {
-    cursor: pointer;
-    gap: 3px;
+/* As dicas antigas ocupam uma linha cada; um toque na pilha (ou na seta) mostra todas inteiras.
+   A de cima fica sempre inteira. Aberta, a pilha rola por dentro se faltar altura. O texto
+   todo está no leitor de tela. */
+.pilha-dicas:not(.inteiras) .carta-dica:not(.atual) .dica-texto {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+}
+.pilha-dicas:not(.inteiras) .carta-dica:not(.atual) {
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+.pilha {
+  cursor: pointer;
+  gap: 3px;
+}
+.pilha-dicas {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.pilha-topo {
+  flex: none;
+}
+.pilha-dicas .pilha {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.abrir-pilha {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  margin-right: -6px;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+}
+
+.abrir-pilha svg {
+  transition: transform 280ms var(--ease-standard);
+}
+
+.pilha-dicas.inteiras .abrir-pilha svg {
+  transform: rotate(180deg);
+}
+
+@media (hover: hover) {
+  .abrir-pilha:hover {
+    color: var(--crimson-violet);
   }
 }
 
@@ -2366,4 +2405,11 @@ hr {
   min-height: 36px;
   font-size: 14px;
   white-space: nowrap;
+}
+
+/* A grade fica logo acima do teclado, com um respiro curto; o espaço que sobra fica entre as
+   dicas e a grade, e é ele que a pilha ocupa quando cresce. */
+[data-modo="normal"] .tela-jogo:not(.fase-fim) .grade-area,
+[data-modo="compacto"] .tela-jogo:not(.fase-fim) .grade-area {
+  align-items: flex-end;
 }
