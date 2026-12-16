@@ -17,7 +17,9 @@
       "!apps/email/.react-email",
       "!output",
       "!graphify-out",
-      "!interprete-gestao-handoff"
+      "!interprete-gestao-handoff",
+      "!jogos-diarios",
+      "!apps/app/app/(authenticated)/jogos/partida/jogo-html.ts"
     ]
   }
 }

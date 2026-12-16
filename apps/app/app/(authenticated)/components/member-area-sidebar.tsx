@@ -29,6 +29,7 @@ import {
 import { toast } from "@repo/design-system/lib/toast";
 import {
   BookOpenIcon,
+  Gamepad2Icon,
   HouseIcon,
   LogOutIcon,
   MessageCircleIcon,
@@ -72,6 +73,16 @@ const mainNavigation = [
   { href: "/comunidade", icon: MessageCircleIcon, label: "Comunidade" },
 ] as const;
 
+// Abaixo do divisor, acima da Gestão (pedido do Gabriel, 16/12/2026).
+const gamesNavigationItem = {
+  href: "/jogos",
+  icon: Gamepad2Icon,
+  label: "Jogos",
+} as const;
+
+const sidebarItemClassName =
+  "rounded-sm py-2.5 data-[active=true]:border-sidebar-primary data-[active=true]:border-l-2 data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground group-data-[collapsible=icon]:data-[active=true]:border-l-0 group-data-[collapsible=icon]:data-[active=true]:shadow-[inset_2px_0_0_var(--sidebar-primary)]";
+
 const whitespacePattern = /\s+/;
 const ManagementSidebarEntry = ({
   activePath,
@@ -92,28 +103,24 @@ const ManagementSidebarEntry = ({
   const active = isMemberSidebarPathActive(activePath, targetPath, ["/gestao"]);
 
   return (
-    <SidebarMenu className="mt-5 border-sidebar-border border-t pt-4">
-      <SidebarMenuItem>
-        <SidebarMenuButton
-          asChild
-          className="rounded-sm py-2.5 data-[active=true]:border-sidebar-primary data-[active=true]:border-l-2 data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground group-data-[collapsible=icon]:data-[active=true]:border-l-0 group-data-[collapsible=icon]:data-[active=true]:shadow-[inset_2px_0_0_var(--sidebar-primary)]"
-          isActive={active}
-          tooltip={label}
+    <SidebarMenuItem>
+      <SidebarMenuButton
+        asChild
+        className={sidebarItemClassName}
+        isActive={active}
+        tooltip={label}
+      >
+        <IntentLink
+          aria-current={active ? "page" : undefined}
+          aria-label={label}
+          href={href}
+          onNavigationStart={onNavigationStart}
         >
-          <IntentLink
-            aria-current={active ? "page" : undefined}
-            aria-label={label}
-            href={href}
-            onNavigationStart={onNavigationStart}
-          >
-            <BookOpenIcon aria-hidden="true" />
-            <span className="group-data-[collapsible=icon]:hidden">
-              {label}
-            </span>
-          </IntentLink>
-        </SidebarMenuButton>
-      </SidebarMenuItem>
-    </SidebarMenu>
+          <BookOpenIcon aria-hidden="true" />
+          <span className="group-data-[collapsible=icon]:hidden">{label}</span>
+        </IntentLink>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
   );
 };
 
@@ -191,6 +198,7 @@ const MemberAreaSidebarView = ({
   const activePath = pendingHref ?? pathname;
   const navigationHrefs = [
     ...mainNavigation.map((item) => item.href),
+    gamesNavigationItem.href,
     "/gestao",
     "/perfil",
     "/configuracoes",
@@ -390,13 +398,39 @@ const MemberAreaSidebarView = ({
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>
-            {canManageContent ? (
-              <ManagementSidebarEntry
-                activePath={activePath}
-                enabled={gestaoV2Enabled}
-                onNavigationStart={handleNavigationStart}
-              />
-            ) : null}
+            <SidebarMenu className="mt-5 border-sidebar-border border-t pt-4">
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  asChild
+                  className={sidebarItemClassName}
+                  isActive={isActivePath(gamesNavigationItem.href)}
+                  tooltip={gamesNavigationItem.label}
+                >
+                  <IntentLink
+                    aria-current={
+                      isActivePath(gamesNavigationItem.href)
+                        ? "page"
+                        : undefined
+                    }
+                    aria-label={gamesNavigationItem.label}
+                    href={gamesNavigationItem.href}
+                    onNavigationStart={handleNavigationStart}
+                  >
+                    <gamesNavigationItem.icon aria-hidden="true" />
+                    <span className="group-data-[collapsible=icon]:hidden">
+                      {gamesNavigationItem.label}
+                    </span>
+                  </IntentLink>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              {canManageContent ? (
+                <ManagementSidebarEntry
+                  activePath={activePath}
+                  enabled={gestaoV2Enabled}
+                  onNavigationStart={handleNavigationStart}
+                />
+              ) : null}
+            </SidebarMenu>
           </SidebarGroup>
         </SidebarContent>
         <SidebarFooter className="border-sidebar-border border-t p-2 group-data-[collapsible=icon]:px-0">
