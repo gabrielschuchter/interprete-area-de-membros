@@ -136,6 +136,22 @@ describe("member sidebar drawer entry", () => {
     const link = screen.getByRole("link", { name: "Gestão" });
     expect(link.getAttribute("href")).toBe("/gestao?from=%2F");
   });
+  it("shows Jogos below Comunidade for every member, and above Gestão", () => {
+    setup();
+    render(content(false));
+    expect(
+      screen.getByRole("link", { name: "Jogos" }).getAttribute("href")
+    ).toBe("/jogos");
+    cleanup();
+    render(content(false, true, true));
+    const labels = screen
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("aria-label"))
+      .filter((label) =>
+        ["Comunidade", "Jogos", "Gestão"].includes(label ?? "")
+      );
+    expect(labels).toEqual(["Comunidade", "Jogos", "Gestão"]);
+  });
   it("points the Professor entry to Gestão even when the flag is disabled", () => {
     setup();
     render(content(false, true, false));

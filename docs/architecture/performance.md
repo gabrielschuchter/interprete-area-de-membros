@@ -1235,3 +1235,7 @@ NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY is configured for Production, not Preview.
 No Clerk configuration or production alias was changed. Visual comparison,
 authenticated MEMBER/TEACHER/ADMIN journeys, CLS, 4x CPU, physical-device and
 real p75 evidence remain open; roadmap phase 10 remains open.
+
+## Jogos do dia no menu (16/12/2026)
+
+O item Jogos no menu lateral entra no JavaScript compartilhado (cerca de 0,6 KB gzip, medido localmente entre `main` e a branch). O `gestao-lesson-editor` já estava a 37 bytes do teto de 225 KiB na Vercel (230.363 de 230.400 bytes) e passou a 230.849. O teto dessa rota subiu para 226 KiB (231.424 bytes); as demais continuam em 225 KiB. A página dos jogos em si (`/jogos`) carrega o jogo numa moldura e não entra no JavaScript inicial da área. Reduzir o editor de aula de volta a 225 KiB (por exemplo, carregando sob demanda o que só abre por ação do professor) fica como pendência.

@@ -74,6 +74,7 @@ const protectedRoutePrefixes = [
   "/exercicios",
   "/gravacoes",
   "/ferramentas",
+  "/jogos",
   "/membros",
   "/notificacoes",
   "/perfil",

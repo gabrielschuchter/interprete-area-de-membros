@@ -23,6 +23,7 @@ import {
 import { IntentLink } from "@/app/(authenticated)/components/intent-link";
 import { MemberAreaTabs } from "@/components/navigation/member-area-tabs";
 import { isCommunityEditorRoute } from "@/lib/community-editor-route";
+import { isGamesRoute } from "@/lib/games-route";
 import { isGestaoShellPath } from "@/lib/gestao-navigation";
 import { ActiveTimerPill } from "./active-timer-pill";
 import { MemberAreaSidebar } from "./member-area-sidebar";
@@ -253,6 +254,7 @@ const MemberShellView = ({
     pathname,
     searchParams.get("preview")
   );
+  const gamesRoute = isGamesRoute(pathname);
   const [chromeVisible, setChromeVisible] = useState(pathname !== "/");
   const [transition, setTransition] = useState<PortalTransition | null>(null);
   const [navigationFailure, setNavigationFailure] = useState<string | null>(
@@ -688,15 +690,18 @@ const MemberShellView = ({
           localQaAuth={localQaAuth}
           portalMode={
             pathname === "/" ||
+            gamesRoute ||
             (transition?.direction === "enter" && !chromeVisible)
           }
         >
           <MemberHeader
-            chromeVisible={chromeVisible && !editorRoute}
+            chromeVisible={chromeVisible && !editorRoute && !gamesRoute}
             memberId={memberId}
             transitionActive={transition !== null}
           />
-          {chromeVisible && !editorRoute ? <MemberAreaTabs /> : null}
+          {chromeVisible && !editorRoute && !gamesRoute ? (
+            <MemberAreaTabs />
+          ) : null}
           <NavigationFeedback />
           <RouteMotion
             ariaHidden={false}

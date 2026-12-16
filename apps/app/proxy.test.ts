@@ -41,6 +41,8 @@ const routes = [
   "/ferramentas?view=tasks",
   "/salvos",
   "/tarefas",
+  "/jogos",
+  "/jogos/partida?menu=1",
   "/gestao",
   "/gestao/alunos/turmas?busca=qa",
   "/professor/conteudo?aba=rascunhos",
