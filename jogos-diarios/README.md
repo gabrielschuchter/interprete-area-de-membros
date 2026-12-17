@@ -6,6 +6,11 @@ Esta pasta é a fonte do jogo. Ela não faz parte dos workspaces do monorepo: te
 
 Primeira versão sem conta e sem ranking: o progresso fica no `localStorage` do aparelho.
 
+
+## Servidor do jogo
+
+A página não leva o banco. Ela pede a `GET /jogos/partida/api?acao=...` (rota do Next, só para quem entrou) o desafio do dia, a avaliação de cada palpite e, só no fim, a resposta e a explicação. O dia segue o relógio do servidor no fuso de São Paulo, seja qual for o fuso ou a hora do aparelho; dia futuro não abre. Sem banco de dados. O código fica em `src/servidor/` (só `Request` e `Response`) e `npm run levar` gera, além de `jogo-html.ts`, o `partida/api/jogo-api.ts` com o banco dentro. Usa GET porque a prévia "ver como aluno" barra POST fora da Gestão.
+
 ## Atualizar o jogo na área
 
 ```sh
