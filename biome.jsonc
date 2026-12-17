@@ -19,7 +19,8 @@
       "!graphify-out",
       "!interprete-gestao-handoff",
       "!jogos-diarios",
-      "!apps/app/app/(authenticated)/jogos/partida/jogo-html.ts"
+      "!apps/app/app/(authenticated)/jogos/partida/jogo-html.ts",
+      "!apps/app/app/(authenticated)/jogos/partida/api/jogo-api.ts"
     ]
   }
 }
