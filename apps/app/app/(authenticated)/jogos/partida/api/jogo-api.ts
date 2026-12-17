@@ -1,5 +1,5 @@
 // Gerado por jogos-diarios/scripts/levar-para-area.mjs. Não editar à mão.
-// fontes: f0a31e8287f0e97a
+// fontes: c598df851cd5fd78
 // @ts-nocheck
 // src/conteudo/banco.json
 var banco_default = {
@@ -18460,6 +18460,10 @@ function montarAgenda(desafios, publicados = []) {
   return { dias, foraDaAgenda: [...reprovados, ...fila] };
 }
 
+// src/motor/tipos.ts
+var TENTATIVA_PULADA = "-";
+var JOGOS = ["pbe", "nutricao", "medicina", "psicologia"];
+
 // src/motor/avaliar.ts
 function avaliar(resposta, palpite) {
   if (resposta.length !== palpite.length) {
@@ -18775,7 +18779,13 @@ var ServidorLocal = class {
     for (let i = 0; i < palpites.length; i++) {
       const p = palpites[i];
       let erro;
-      if (!/^[A-Z]*$/.test(p)) erro = "caractere_invalido";
+      if (p === TENTATIVA_PULADA) {
+        if (validos.length >= this.regras.maxTentativas - 1) erro = "sem_dica";
+        if (!erro) {
+          validos.push(p);
+          continue;
+        }
+      } else if (!/^[A-Z]*$/.test(p)) erro = "caractere_invalido";
       else if (p.length !== resposta.length) erro = "tamanho_errado";
       else if (!this.palavrasExistem(p, segs)) erro = "palavra_desconhecida";
       else if (this.regras.recusarPalpiteRepetido && validos.includes(p)) erro = "palpite_repetido";
@@ -18790,7 +18800,9 @@ var ServidorLocal = class {
     if (venceuEm >= 0 && venceuEm < validos.length - 1) return { ...vazio, motivo: "partida_encerrada" };
     const MAX = this.regras.maxTentativas;
     if (validos.length > MAX) return { ...vazio, motivo: "partida_encerrada" };
-    const avaliacoes = validos.map((p) => avaliar(resposta, p));
+    const avaliacoes = validos.map(
+      (p) => p === TENTATIVA_PULADA ? Array.from({ length: resposta.length }, () => "vermelho") : avaliar(resposta, p)
+    );
     const verdesExibicao = avaliacoes.map((av) => av.map((c, j) => c === "verde" ? exib[j] : null));
     const status = venceuEm >= 0 ? "ganhou" : validos.length >= MAX ? "perdeu" : "jogando";
     const fim = status !== "jogando";
@@ -18824,9 +18836,6 @@ var ServidorLocal = class {
     return true;
   }
 };
-
-// src/motor/tipos.ts
-var JOGOS = ["pbe", "nutricao", "medicina", "psicologia"];
 
 // src/servidor/http.ts
 var LIMITE_ENDERECO = 2048;
