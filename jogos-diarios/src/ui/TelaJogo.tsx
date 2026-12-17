@@ -30,7 +30,7 @@ type Mensagem = { texto: string; tipo: "erro" | "acerto" } | null;
 
 // Dentro da área de membros o jogo roda numa moldura com "?menu=1": o botão de menu pede à
 // página de fora que abra a barra lateral, que fica recolhida enquanto se joga.
-const MENU_DA_AREA = (() => {
+export const MENU_DA_AREA = (() => {
   try {
     return window.self !== window.top && new URLSearchParams(location.search).get("menu") === "1";
   } catch {
@@ -38,7 +38,7 @@ const MENU_DA_AREA = (() => {
   }
 })();
 
-function abrirMenuDaArea() {
+export function abrirMenuDaArea() {
   try {
     window.parent.postMessage({ fonte: "interprete-jogos", tipo: "abrir-menu" }, location.origin);
   } catch {
@@ -56,6 +56,8 @@ export function TelaJogo(p: {
   irPara: (jogo: JogoId) => void;
   aoEntrar: () => void;
   aoTerminar: () => void;
+  /** Volta para a tela inicial dos jogos (toque no brasão). */
+  aoInicio?: () => void;
   agora?: () => Date;
 }) {
   const { sessao, jogo } = p;
@@ -290,8 +292,17 @@ export function TelaJogo(p: {
               <IconeMenu />
             </button>
           )}
-          <Brasao tamanho={26} />
-          <Wordmark />
+          {p.aoInicio ? (
+            <button type="button" className="marca-inicio" aria-label="Voltar para os jogos" onClick={p.aoInicio}>
+              <Brasao tamanho={26} />
+              <Wordmark />
+            </button>
+          ) : (
+            <>
+              <Brasao tamanho={26} />
+              <Wordmark />
+            </>
+          )}
         </span>
         <button type="button" className="botao-area" aria-label={`Jogos do dia, ${info.nome}`} onClick={() => p.abrirFolha("jogos")}>
           <span className="titulo-jogo" aria-hidden="true">
