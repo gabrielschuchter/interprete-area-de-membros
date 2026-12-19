@@ -1,5 +1,5 @@
 // Gerado por jogos-diarios/scripts/levar-para-area.mjs. Não editar à mão.
-// fontes: 958fde312a0366cd
+// fontes: 092b7812b9328d0d
 // @ts-nocheck
 // src/conteudo/banco.json
 var banco_default = {
@@ -18977,6 +18977,7 @@ var glossario_default = {
     "gr\xE3o",
     "gr\xE3os",
     "habitua\xE7\xE3o",
+    "hackear",
     "hacking",
     "hansen\xEDase",
     "harm",
@@ -19100,6 +19101,7 @@ var glossario_default = {
     "inulina",
     "invent\xE1rio",
     "iodo",
+    "irracional",
     "irritabilidade",
     "isoflavona",
     "isoflavonas",
@@ -19379,6 +19381,7 @@ var glossario_default = {
     "probabilidade",
     "probi\xF3tico",
     "probi\xF3ticos",
+    "problem\xE3o",
     "processado",
     "procrastinar",
     "procrastina\xE7\xE3o",
@@ -19434,8 +19437,10 @@ var glossario_default = {
     "quatern\xE1ria",
     "quercetina",
     "question\xE1rio",
+    "quimio",
     "quimioterapia",
     "racioc\xEDnio",
+    "racional",
     "racionaliza\xE7\xE3o",
     "radiografia",
     "radioterapia",
@@ -19560,6 +19565,7 @@ var glossario_default = {
     "super\xE1vit",
     "suplementa\xE7\xE3o",
     "suplemento",
+    "surpresinha",
     "surto",
     "s\xEDfilis",
     "s\xEDndrome",
